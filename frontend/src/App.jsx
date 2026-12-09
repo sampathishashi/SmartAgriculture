@@ -47,13 +47,25 @@ function Auth({ onAuth }) {
   const [mode, setMode] = useState("login"); const msg = useMsg();
   const profileFields = { farmer: ["village", "district", "state", "land_area"], seller: ["address", "business_name"], buyer: ["address", "buyer_type"],
     agent: ["service_area", "experience", "qualification"], company: ["company_name", "address", "business_type"] };
-  return (<main><div className="card" style={{ maxWidth: 560, margin: "2rem auto" }}>
-    <h2>{mode === "login" ? "Sign in" : "Create account"}</h2>
-    {mode === "login" ? <Form submit="Sign in" fields={[{ name: "email", label: "Email", type: "email" }, { name: "password", label: "Password", type: "password" }]}
-      onSubmit={async v => { const r = await api("/api/auth/login", "POST", v); session.set(r.token); onAuth(r.user); }} />
-    : <RegisterForm profileFields={profileFields} onDone={m => { msg(m); setMode("login"); }} />}
-    <button className="ghost" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New here? Create an account" : "Have an account? Sign in"}</button>
-    {mode === "login" && <p className="muted">Admin account credentials are configured by the administrator.</p>}
+  return (<main className="auth-page"><div className="auth-card">
+    <aside className="auth-brand">
+      <div className="brand-mark" aria-hidden="true">SA</div>
+      <div>
+        <p className="eyebrow">Grow smarter</p>
+        <h2>One platform for better farming.</h2>
+        <p>Manage soil, crops, market activity and agricultural partners in one place.</p>
+      </div>
+      <div className="brand-stats"><span><b>6</b> user roles</span><span><b>ML</b> recommendations</span></div>
+    </aside>
+    <section className="auth-panel">
+      <p className="eyebrow">{mode === "login" ? "Welcome back" : "Join the platform"}</p>
+      <h2>{mode === "login" ? "Sign in to your account" : "Create your account"}</h2>
+      {mode === "login" ? <Form submit="Sign in" fields={[{ name: "email", label: "Email", type: "email" }, { name: "password", label: "Password", type: "password" }]}
+        onSubmit={async v => { const r = await api("/api/auth/login", "POST", v); session.set(r.token); onAuth(r.user); }} />
+      : <RegisterForm profileFields={profileFields} onDone={m => { msg(m); setMode("login"); }} />}
+      <button className="ghost auth-switch" onClick={() => setMode(mode === "login" ? "register" : "login")}>{mode === "login" ? "New here? Create an account" : "Have an account? Sign in"}</button>
+      {mode === "login" && <p className="muted auth-note">Admin account credentials are configured by the administrator.</p>}
+    </section>
   </div></main>);
 }
 function RegisterForm({ profileFields, onDone }) {
@@ -215,11 +227,11 @@ export default function App() {
     company: [["Requirements", <CompanyPosts />], ["Available crops", <Browse />], ["My enquiries", <Enquiries />], ["Orders", <Orders />]],
     admin: [["Users & stats", <AdminUsers />], ["Market data", <AdminMarket />], ["Market", <Market />]],
   }[r]).concat([["Notifications", <Notifications />]]);
-  if (!ready) return null;
+  if (!ready) return <div className="loading-screen"><div className="brand-mark">SA</div><p>Loading Smart Agriculture…</p></div>;
   return (<MsgCtx.Provider value={flash}>
-    <header><h1>Smart Agriculture</h1>{user && <div className="row"><span>{user.name} · {user.role}{user.role === "agent" && !user.approved ? " (awaiting approval)" : ""}</span><button onClick={() => { session.set(null); setUser(null); setTab(0); }}>Sign out</button></div>}</header>
+    <header><div className="header-brand"><div className="brand-mark small" aria-hidden="true">SA</div><h1>Smart Agriculture</h1></div>{user && <div className="profile-wrap"><div className="profile-copy"><strong>{user.name}</strong><span>{user.role}{user.role === "agent" && !user.approved ? " · awaiting approval" : ""}</span></div><button className="signout" onClick={() => { session.set(null); setUser(null); setTab(0); }}>Sign out</button></div>}</header>
     {m && <main style={{ paddingBottom: 0 }}><div className={"msg" + (m.err ? " err" : "")} role="status">{m.text}</div></main>}
     {!user ? <Auth onAuth={u => { setUser(u); setTab(0); }} /> : (() => { const tabs = tabsFor(user.role);
-      return (<><nav aria-label="Sections">{tabs.map((t, i) => <button key={t[0]} className={i === tab ? "on" : ""} onClick={() => setTab(i)}>{t[0]}</button>)}</nav><main key={tab}>{tabs[tab]?.[1]}</main></>); })()}
+      return (<div className="app-shell"><nav aria-label="Sections">{tabs.map((t, i) => <button key={t[0]} className={i === tab ? "on" : ""} onClick={() => setTab(i)}><span className="nav-dot" aria-hidden="true" />{t[0]}</button>)}</nav><main key={tab} className="workspace"><div className="page-heading"><div><p className="eyebrow">{user.role} workspace</p><h2>{tabs[tab]?.[0]}</h2></div></div>{tabs[tab]?.[1]}</main></div>); })()}
   </MsgCtx.Provider>);
 }
