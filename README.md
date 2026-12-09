@@ -4,6 +4,12 @@ An intelligent agriculture management platform powered by **Machine Learning, Re
 
 It provides soil analysis, ML-based crop recommendations, cultivation guidance, crop progress tracking, agricultural marketplace services, crop verification, quotations, orders and market analytics.
 
+## 🚦 Project Status
+
+The core workflows for farmers, sellers, buyers, agricultural agents, companies and administrators are implemented. The backend API smoke test passes. This is an academic/demo project, not a production-ready agricultural service.
+
+The bundled crop dataset is synthetic, market prices may be sample data, and online payments, email/SMS notifications and production deployment hardening are not implemented. Review the Current Limitations section before evaluating or deploying the project.
+
 ---
 
 ## 🚀 Project Overview
@@ -154,6 +160,28 @@ SmartAgriculture/
 └── .gitignore
 ```
 
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    User[Farmers, agents, sellers, buyers, companies, admins]
+    UI[React + Vite frontend]
+    API[FastAPI backend]
+    DB[(MongoDB: smart_agriculture)]
+    ML[Crop recommendation module]
+    Model[Trained model artifact]
+
+    User --> UI
+    UI -->|HTTP / JSON| API
+    API --> DB
+    API --> ML
+    ML --> Model
+```
+
+## 🖼️ Screenshots
+
+Screenshots are not currently included in the repository. Add genuine captures of the login screen, role dashboards, soil testing, crop recommendations, marketplace and admin dashboard here when available. Do not use sample data or screenshots that expose real user information.
+
 ---
 
 ## 💻 System Requirements
@@ -170,210 +198,105 @@ SmartAgriculture/
 
 # ⚙️ Installation and Setup
 
-The following instructions are for Windows 11 using PowerShell.
+The following commands are for Windows using PowerShell. Keep the backend and frontend running in separate terminals while using the application.
 
-### Step 1: Clone the Repository
+### 1. Clone the repository
 
 ```powershell
 git clone https://github.com/sampathishashi/SmartAgriculture.git
-
 cd SmartAgriculture
 ```
 
-### Step 2: Backend Setup
+### 2. Start MongoDB
 
-Open PowerShell Terminal 1.
-
-```powershell
-cd C:\Users\anjig\Desktop\SmartAgriculture\backend
-```
-
-Create a virtual environment:
-
-```powershell
-python -m venv .venv
-```
-
-Activate it:
-
-```powershell
-.\.venv\Scripts\Activate.ps1
-```
-
-Install dependencies:
-
-```powershell
-python -m pip install --upgrade pip
-
-python -m pip install -r requirements.txt
-```
-
-If PowerShell blocks activation, use the virtual environment's Python directly:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-```
-
-### Step 3: Configure Environment Variables
-
-Configure the JWT secret and administrator credentials.
-
-```powershell
-$env:JWT_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
-
-$env:ADMIN_EMAIL = "admin@smartagri.local"
-
-$env:ADMIN_PASSWORD = Read-Host "Enter a strong admin password"
-```
-
-The administrator password must be at least 12 characters.
-
-Configure MongoDB:
-
-```powershell
-$env:MONGO_URL = "mongodb://127.0.0.1:27017"
-```
-
-These commands configure variables for the current PowerShell session. Configure persistent environment variables separately if required.
-
-**Security:** Never commit passwords, JWT secrets or database credentials to GitHub.
-
-### Step 4: Start MongoDB
-
-Make sure MongoDB Community Server is installed and running.
-
-Check its service:
-
-```powershell
-Get-Service MongoDB
-```
-
-If it is stopped:
-
-```powershell
-Start-Service MongoDB
-```
-
-The default connection string is:
-
-```text
-mongodb://127.0.0.1:27017
-```
-
-The application uses the `smart_agriculture` database.
-
-Alternatively, if Docker is configured:
+Use a local MongoDB Community Server or start the repository's Docker service from the project root:
 
 ```powershell
 docker compose up -d
 ```
 
-Without a configured MongoDB connection, the application may use an in-memory mongomock database. Data stored in that database will be lost when the process restarts.
-
-### Step 5: Train the Machine Learning Model
-
-Open PowerShell Terminal 2.
+For a Windows MongoDB service, check and start it if needed:
 
 ```powershell
-cd C:\Users\anjig\Desktop\SmartAgriculture\ml
+Get-Service MongoDB
 ```
 
-Install dependencies:
+If the service is stopped, start it:
 
 ```powershell
-python -m pip install -r ..\backend\requirements.txt
+Start-Service MongoDB
 ```
 
-Train the model:
+The backend uses the `smart_agriculture` database at `mongodb://127.0.0.1:27017`.
 
-```powershell
-python train_model.py
-```
+> **Important:** If `MONGO_URL` is not set, the backend deliberately falls back to in-memory `mongomock`. Its data disappears when the backend stops. Set `MONGO_URL` before starting the backend and check the startup log; if it says it is using in-memory mongomock, stop the backend and correct the configuration before entering data.
 
-The training process generates or updates:
+### 3. Prepare the backend environment
 
-- `crop_model.pkl`
-- `model_report.json`
-
-The model can then be loaded by the backend prediction module.
-
-### Step 6: Start Backend Server
-
-Return to Terminal 1.
+In PowerShell Terminal 1:
 
 ```powershell
 cd C:\Users\anjig\Desktop\SmartAgriculture\backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r .\requirements.txt
 ```
 
-Activate the environment if necessary:
+If the virtual environment already exists, skip its creation. You can also activate it with `.\.venv\Scripts\Activate.ps1` and use `python` instead of the full interpreter path.
+
+### 4. Train or refresh the ML model (optional)
+
+The repository includes a trained model artifact. Training is only needed to regenerate it or after changing the training data/code. Run this once from the ML directory:
 
 ```powershell
-.\.venv\Scripts\Activate.ps1
+cd C:\Users\anjig\Desktop\SmartAgriculture\ml
+..\backend\.venv\Scripts\python.exe .\train_model.py
 ```
 
-Start FastAPI:
+Training updates `crop_model.pkl` and `model_report.json`. Once training finishes, this terminal can be closed; model training is not a service and does not need to remain running.
+
+## ▶️ Running the Smart Agriculture Project
+
+### 1. Backend — PowerShell Terminal 1
+
+In the backend terminal, configure environment variables for this PowerShell session. Keep the JWT secret and administrator password private:
 
 ```powershell
-python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+cd C:\Users\anjig\Desktop\SmartAgriculture\backend
+$env:JWT_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
+$env:ADMIN_EMAIL = "admin@smartagri.local"
+$env:ADMIN_PASSWORD = Read-Host "Enter a strong admin password"
+$env:MONGO_URL = "mongodb://127.0.0.1:27017"
 ```
 
-Backend URL:
+The administrator password must be at least 12 characters. These variables apply only to the current terminal session. Make sure MongoDB is running before continuing.
 
-```text
-http://127.0.0.1:8000
+Check Python syntax and start FastAPI:
+
+```powershell
+.\.venv\Scripts\python.exe -m py_compile .\main.py
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Swagger API documentation:
+Backend: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 
-```text
-http://127.0.0.1:8000/docs
-```
+Swagger UI: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
 
-### Step 7: Frontend Setup
+Do not copy `main_backup.py` over `main.py` as a routine setup step. Only restore a backup if you have independently checked that it is the intended, correct source version.
 
-Open PowerShell Terminal 3.
+### 2. Frontend — PowerShell Terminal 2
+
+Open a second terminal:
 
 ```powershell
 cd C:\Users\anjig\Desktop\SmartAgriculture\frontend
-```
-
-Install frontend dependencies:
-
-```powershell
 npm.cmd install
-```
-
-Start React:
-
-```powershell
 npm.cmd run dev
 ```
 
-Frontend URL:
+Frontend: [http://localhost:5173](http://localhost:5173)
 
-```text
-http://localhost:5173
-```
-
-If `npm` works normally in your PowerShell environment, you can also use `npm install` and `npm run dev`.
-
----
-
-## ▶️ Running the Project
-
-Keep all three terminals open:
-
-| Terminal | Service | URL |
-|---|---|---|
-| Terminal 1 | FastAPI Backend | http://127.0.0.1:8000 |
-| Terminal 2 | ML Training | Training process; no server URL |
-| Terminal 3 | React Frontend | http://localhost:5173 |
-
-After training finishes, Terminal 2 can be closed.
-
-Open the frontend:
-
-**http://localhost:5173**
+`npm.cmd install` is needed for a fresh checkout or when frontend dependencies change. Keep both the backend and frontend terminals running while using the application.
 
 ---
 
@@ -534,10 +457,15 @@ Run:
 ```powershell
 cd C:\Users\anjig\Desktop\SmartAgriculture\backend
 
-python smoke_test.py
+.\.venv\Scripts\python.exe .\smoke_test.py
 ```
 
 The smoke test checks configured administrator login and several application workflows using temporary test credentials.
+
+### Latest verified results
+
+- **Backend API smoke test:** Passed (`ALL OK`), including registration/login, soil report and recommendation, farming progress, listing verification, quotation/order flow and notifications. The smoke test intentionally uses in-memory `mongomock`; it does not verify connectivity to a separately running MongoDB server.
+- **ML report in the repository:** `model_report.json` records results from `datasets/demo_crop_data.csv`, which is synthetic: Random Forest accuracy 98.75%, Decision Tree 95.63%, SVM 100%, and KNN 100%. These are demo-dataset results, not evidence of real-world crop recommendation accuracy. Use a genuine agricultural dataset and retrain before making performance claims.
 
 ---
 
@@ -646,11 +574,15 @@ The following limitations should be considered when evaluating the project:
 
 **Project Repository:** [SmartAgriculture](https://github.com/sampathishashi/SmartAgriculture)
 
+## 🤝 Contributing
+
+Contributions and bug reports are welcome. Open an issue describing the problem or proposed change, or submit a pull request with a focused change and relevant test results. Do not include credentials, private user data or other secrets in issues, screenshots or commits.
+
 ---
 
 ## 📜 License
 
-This project is developed for academic and educational purposes. Add an appropriate open-source license before redistributing it publicly.
+This project is developed for academic and educational purposes. No open-source license is currently included in the repository; until a license is added, do not assume that redistribution or reuse is permitted.
 
 ---
 
