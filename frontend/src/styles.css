@@ -1,0 +1,24 @@
+:root{--ink:#1c2b22;--muted:#5d6b62;--bg:#eef2ec;--panel:#fff;--line:#d3dccf;--accent:#1f5f4a;--accent-2:#b98a1f;--bad:#a63d2f}
+@media (prefers-color-scheme:dark){:root{--ink:#e6efe8;--muted:#9fb0a5;--bg:#121a15;--panel:#1b261f;--line:#2f4034;--accent:#5fbf9a;--accent-2:#e0b24a;--bad:#e27a6a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;margin:.2em 0 .5em}
+header{display:flex;gap:1rem;align-items:center;justify-content:space-between;padding:.8rem 1.2rem;background:var(--accent);color:#fff;flex-wrap:wrap}
+header h1{font-size:1.25rem;margin:0}header button{background:transparent;border:1px solid #ffffff88;color:#fff}
+nav{display:flex;gap:.3rem;padding:.6rem 1.2rem;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;padding:.5rem .9rem;border-radius:6px;color:var(--ink);cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--accent);color:#fff}
+main{max-width:1050px;margin:0 auto;padding:1.2rem}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:1rem;margin-bottom:1rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem}
+label{display:block;font-size:.85rem;color:var(--muted)}
+input,select,textarea{width:100%;padding:.5rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;padding:.5rem .9rem;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--accent)}button.warn{background:var(--bad);border-color:var(--bad)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent-2);outline-offset:1px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:.45rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tag{display:inline-block;padding:.05rem .5rem;border-radius:99px;background:var(--line);font-size:.78rem}
+.tag.Published,.tag.Accepted,.tag.Completed,.tag.Submitted,.tag.Confirmed{background:var(--accent);color:#fff}.tag.Due,.tag.Pending,.tag.Negotiation{background:var(--accent-2);color:#fff}.tag.Rejected{background:var(--bad);color:#fff}
+.msg{padding:.6rem .9rem;border-radius:6px;margin-bottom:1rem;background:var(--accent);color:#fff}.msg.err{background:var(--bad)}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}.muted{color:var(--muted);font-size:.85rem}
+.weeks{display:grid;gap:.5rem}.week{border-left:4px solid var(--line);padding:.4rem .8rem}.week.Due{border-color:var(--accent-2)}.week.Submitted{border-color:var(--accent)}
+@media (prefers-reduced-motion:no-preference){button{transition:filter .15s}button:hover{filter:brightness(1.1)}}

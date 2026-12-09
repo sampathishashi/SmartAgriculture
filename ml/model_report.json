@@ -1,0 +1,31 @@
+{
+  "dataset": "datasets/demo_crop_data.csv",
+  "real_dataset": false,
+  "best": "SVM",
+  "results": {
+    "Random Forest": {
+      "accuracy": 0.9875,
+      "precision": 0.9886,
+      "recall": 0.9875,
+      "f1": 0.9876
+    },
+    "Decision Tree": {
+      "accuracy": 0.9563,
+      "precision": 0.9585,
+      "recall": 0.9563,
+      "f1": 0.9565
+    },
+    "SVM": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "KNN": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  }
+}
