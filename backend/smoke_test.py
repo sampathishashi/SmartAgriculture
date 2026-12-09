@@ -1,16 +1,72 @@
 """End-to-end API smoke test: python smoke_test.py (uses in-memory DB)."""
 import os
+import secrets
+
+import bcrypt
+import mongomock
+from reset_admin import reset_admin
 
 os.environ.pop("MONGO_URL", None)
 os.environ["WEEK_DAYS"] = "1"
-os.environ["JWT_SECRET"] = "smoke-test-secret-that-is-long-enough-32"
-os.environ["ADMIN_EMAIL"] = "admin@local.test"
-os.environ["ADMIN_PASSWORD"] = "smoke-test-admin-password"
+_SMOKE_ADMIN_EMAIL = "admin@local.test"
+_SMOKE_ADMIN_PASSWORD = secrets.token_urlsafe(24)
+os.environ["JWT_SECRET"] = secrets.token_urlsafe(32)
+os.environ["ADMIN_EMAIL"] = _SMOKE_ADMIN_EMAIL
+os.environ["ADMIN_PASSWORD"] = _SMOKE_ADMIN_PASSWORD
 
 from fastapi.testclient import TestClient
 import main
 
 c = TestClient(main.app); c.__enter__()
+
+
+def test_admin_reset():
+    users = mongomock.MongoClient()["admin_recovery_test"]["users"]
+    users.insert_one({
+        "_id": "existing-admin",
+        "email": "old-admin@local.test",
+        "role": "admin",
+        "password": "old-hash",
+    })
+    password = secrets.token_urlsafe(24)
+
+    reset_admin(users, "admin@local.test", password)
+
+    admin = users.find_one({"_id": "existing-admin"})
+    assert admin["email"] == "admin@local.test"
+    assert bcrypt.checkpw(password.encode(), admin["password"].encode())
+    assert users.count_documents({"role": "admin"}) == 1
+
+    users.insert_one({
+        "_id": "existing-user",
+        "email": "taken@local.test",
+        "role": "farmer",
+        "password": "unmodified",
+    })
+    try:
+        reset_admin(users, "taken@local.test", secrets.token_urlsafe(24))
+    except ValueError as error:
+        assert "already used" in str(error)
+    else:
+        raise AssertionError("Reset must reject an email owned by another user")
+    assert users.find_one({"_id": "existing-admin"})["email"] == "admin@local.test"
+
+    users.insert_one({
+        "_id": "second-admin",
+        "email": "second-admin@local.test",
+        "role": "admin",
+        "password": "another-hash",
+    })
+    try:
+        reset_admin(users, "admin@local.test", secrets.token_urlsafe(24))
+    except ValueError as error:
+        assert "exactly one admin" in str(error)
+    else:
+        raise AssertionError("Reset must reject ambiguous admin records")
+
+
+test_admin_reset()
+
 
 def register(role, email, **profile):
     response = c.post("/api/auth/register", json={
@@ -34,7 +90,27 @@ def login(email, password="pw12345"):
 fid = register("farmer", "f@x.com")
 aid = register("agent", "a@x.com", service_area="Hyderabad")
 register("buyer", "b@x.com")
-AD, _ = login("admin@local.test", "smoke-test-admin-password")
+admin_registration = c.post("/api/auth/register", json={
+    "name": "Public Admin",
+    "email": "public-admin@local.test",
+    "password": "not-an-admin-password",
+    "role": "admin",
+})
+assert admin_registration.status_code == 400, admin_registration.text
+assert c.post("/api/auth/login", json={
+    "email": "public-admin@local.test",
+    "password": "not-an-admin-password",
+}).status_code == 401
+
+AD, _ = login(_SMOKE_ADMIN_EMAIL, _SMOKE_ADMIN_PASSWORD)
+admin_user = main.db.users.find_one({"role": "admin"})
+assert admin_user["role"] == "admin"
+assert admin_user["password"] != _SMOKE_ADMIN_PASSWORD
+assert c.post("/api/auth/login", json={
+    "email": _SMOKE_ADMIN_EMAIL,
+    "password": "incorrect-admin-password",
+}).status_code == 401
+
 assert c.post(f"/api/admin/users/{aid}/approve", headers=AD).status_code == 200
 A, _ = login("a@x.com")
 F, _ = login("f@x.com")

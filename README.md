@@ -27,6 +27,8 @@ Without `MONGO_URL` it uses an in-memory mongomock database (data is lost on res
 For real MongoDB: `docker compose up -d` then `export MONGO_URL=mongodb://localhost:27017` (Windows: `set MONGO_URL=...`).
 `JWT_SECRET` is required and must be at least 32 characters. `ADMIN_EMAIL` and `ADMIN_PASSWORD` are optional as a pair; when both are set, they create the initial admin account if one does not exist. The admin password must be at least 12 characters. No default admin account or JWT secret is provided. `WEEK_DAYS` defaults to 7 (set to 1 to demo weekly progression in minutes of testing); set `SEED_SAMPLE_PRICES=0` to skip sample prices.
 
+For an existing MongoDB admin account, stop the backend, set `MONGO_URL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`, then run `python reset_admin.py --confirm` from `backend/`. This explicitly updates the single existing admin's email and bcrypt-hashed password; it refuses missing or duplicate admin accounts and email conflicts. It does not delete data or expose an HTTP reset endpoint. Restart the backend afterward.
+
 **3. Frontend**
 ```
 cd frontend
@@ -35,7 +37,7 @@ npm run dev                                    # http://localhost:5173
 ```
 Set `VITE_API_URL` (see .env.example) if the API is not on localhost:8000.
 
-Verify the backend any time: `cd backend && python smoke_test.py` (runs farmer -> agent -> ML -> weekly cycle -> verification -> quotation -> order).
+Verify the backend any time: `cd backend && python smoke_test.py` (checks configured admin login and rejects public admin registration, then runs farmer -> agent -> ML -> weekly cycle -> verification -> quotation -> order with throwaway credentials).
 
 ## Demo walkthrough
 1. Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the backend's first startup, then sign in with those credentials. Register an **agent**, then approve it under Users.

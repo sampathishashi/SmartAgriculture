@@ -101,7 +101,7 @@ def clean(d):
         return None
 
     d = dict(d)
-    d["id"] = d.pop("_id")
+    d["id"] = str(d.pop("_id"))
     d.pop("password", None)
 
     return d
@@ -137,7 +137,19 @@ def user_dep(authorization: str = Header(None)):
             detail="Invalid or missing token"
         )
 
-    u = db.users.find_one({"_id": data["sub"]})
+    # New tokens store MongoDB IDs as strings. Older MongoDB records
+    # may still use BSON ObjectId values, so support both formats.
+    user_id = data.get("sub")
+    id_values = [user_id]
+
+    try:
+        from bson import ObjectId
+        if ObjectId.is_valid(user_id):
+            id_values.append(ObjectId(user_id))
+    except (TypeError, ValueError):
+        pass
+
+    u = db.users.find_one({"_id": {"$in": id_values}})
 
     if not u or u.get("suspended"):
         raise HTTPException(
@@ -166,8 +178,8 @@ def need(*roles):
 def make_token(u):
     return jwt.encode(
         {
-            "sub": u["_id"],
-            "exp": dt.datetime.utcnow() + dt.timedelta(days=2)
+            "sub": str(u["_id"]),
+            "exp": dt.datetime.now(dt.timezone.utc) + dt.timedelta(days=2)
         },
         SECRET,
         algorithm="HS256"
